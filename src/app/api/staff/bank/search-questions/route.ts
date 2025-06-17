@@ -22,71 +22,12 @@ export async function POST(req: Request) {
             return NextResponse.json({ message: "Count must be a positive number" }, { status: 400 });
         }
 
-        let authorizedBankIds: string[] = [];
+        // Get all available question banks for search
+        const allBanks = await prisma.bank.findMany({
+            select: { id: true }
+        });
 
-        // Validate staff has access to these banks
-        if (session.user.role === "MANAGER") {
-            const manager = await prisma.manager.findFirst({
-                where: { id: session.user.id },
-                include: {
-                    class: true
-                }
-            });
-
-            // Get all banks that belong to staff members who teach in manager's classes
-            const staffsInClasses = await prisma.staff.findMany({
-                where: {
-                    courses: {
-                        some: {
-                            classId: {
-                                in: manager?.class.map(c => c.id) || []
-                            }
-                        }
-                    }
-                },
-                include: {
-                    bank: true,
-                    bankStaffs: true
-                }
-            });
-
-            authorizedBankIds = [...new Set([
-                ...staffsInClasses.flatMap(staff => staff.bank.map(b => b.id)),
-                ...staffsInClasses.flatMap(staff => staff.bankStaffs.map(b => b.id))
-            ])];
-
-            const hasUnauthorizedBank = bankIds?.some(
-                (bankId: string) => !authorizedBankIds.includes(bankId)
-            );
-
-            if (hasUnauthorizedBank) {
-                return NextResponse.json(
-                    { message: "Unauthorized: Can only search questions from managed banks" },
-                    { status: 403 }
-                );
-            }
-        }
-        else if (session.user.role === "STAFF") {
-            const staff = await prisma.staff.findFirst({
-                where: { id: session.user.id },
-                include: {
-                    bank: true,
-                    bankStaffs: true
-                }
-            });
-
-            authorizedBankIds = [...new Set([
-                ...(staff?.bank || []).map(b => b.id),
-                ...(staff?.bankStaffs || []).map(b => b.id)
-            ])];
-
-            if (!bankIds.every(id => authorizedBankIds.includes(id))) {
-                return NextResponse.json(
-                    { message: "Unauthorized: Can only search questions from assigned banks" },
-                    { status: 403 }
-                );
-            }
-        }
+        const authorizedBankIds = allBanks.map(bank => bank.id);
 
         if (!authorizedBankIds.length) {
             return NextResponse.json(
@@ -155,3 +96,4 @@ export async function POST(req: Request) {
         }, { status: 500 });
     }
 }
+        

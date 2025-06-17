@@ -44,7 +44,7 @@ export async function GET(
         });
 
         if (!bank) {
-            return NextResponse.json({ message: "Not authorized" }, { status: 401 })
+            return NextResponse.json({ message: "Not authorized", staffs: [] }, { status: 401 })
         }
 
         return NextResponse.json(bank.staffs)

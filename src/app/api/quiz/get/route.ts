@@ -123,9 +123,13 @@ export async function GET(req: Request) {
                 ...(question.driverCode && { driverCode: question.driverCode }),
                 ...(question.boilerplateCode && { boilerplateCode: question.boilerplateCode }),
                 ...(question.functionDetails && { language: question.functionDetails.language }),
-                
+
             }));
 
+            if (quiz.settings?.noOfQuestions > 0) {
+                questions = [...questions].sort(() => Math.random() - 0.5);
+                questions = questions.slice(0, quiz.settings.noOfQuestions);
+            }
             // Cache the original questions
             await redis.set(
                 `QUIZ:${quizId}`, 

@@ -60,6 +60,7 @@ interface Quiz {
         calculator: boolean;
         shuffle_options: boolean;
         linear_quiz: boolean;
+        noOfQuestions?: number;
     };
     duration: number;
 }
@@ -387,9 +388,15 @@ const QuizPage = () => {
 
                 setQuiz(data.quiz);
                 setQuestions(data.questions);
-                // if (data.responses){
-                //     setUserAnswers(data.responses);
-                // }
+                if (data.responses) {
+                    setUserAnswers(data.responses);
+                } else {
+                    const initialAnswers: Record<string, string[]> = {};
+                    data.questions.forEach((question: Question) => {
+                        initialAnswers[question.id] = [];
+                    });
+                    setUserAnswers(initialAnswers);
+                }
                 if (data.quizAttempt?.startTime) {
                     setQuizStartTime(new Date(data.quizAttempt.startTime));
                 }

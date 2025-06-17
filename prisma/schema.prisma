@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-    provider = "cockroachdb"
+    provider = "postgresql"
     url      = env("DATABASE_URL")
 }
 
@@ -141,6 +141,8 @@ model QuizSettings {
     autoSubmit      Boolean @default(false)
     shuffle_options Boolean @default(false)
     linear_quiz     Boolean @default(false)
+
+    noOfQuestions Int @default(0)
 
     Quiz Quiz[]
 }

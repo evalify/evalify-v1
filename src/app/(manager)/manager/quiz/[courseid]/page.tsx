@@ -59,6 +59,7 @@ type Quiz = {
         autoSubmit: boolean; 
         linear_quiz : boolean;
         shuffle_options : boolean;
+        noOfQuestions: number;
     };
     courses: Course[];
     courseIds: string[]
@@ -370,7 +371,8 @@ export default function QuizPage({ params }: { params: Promise<{ courseid: strin
             shuffle: true,
             autoSubmit: false,
             linear_quiz: false,
-            shuffle_options: true
+            shuffle_options: true,
+            noOfQuestions: 0
         },
         courseIds: [courseid],
     });
@@ -485,7 +487,9 @@ export default function QuizPage({ params }: { params: Promise<{ courseid: strin
                 shuffle: true,
                 autoSubmit: false,
                 linear_quiz: false,
-                shuffle_options: true
+                shuffle_options: true,
+                noOfQuestions: 0
+
             },
             courseIds: [courseid],
         });
@@ -786,7 +790,7 @@ export default function QuizPage({ params }: { params: Promise<{ courseid: strin
                                         <div className="space-y-2">
                                             <Label className="text-indigo-900 dark:text-indigo-100">Settings</Label>
                                             <div className="grid grid-cols-2 gap-4">
-                                                {settingsFields.map((key) => (
+                                                {settingsFields.filter((key) => key !== "noOfQuestions").map((key) => (
                                                     <div key={key} className="flex items-center space-x-2 bg-white dark:bg-gray-900 p-2 rounded-lg shadow-sm">
                                                         <Checkbox
                                                             id={key}
@@ -829,6 +833,24 @@ export default function QuizPage({ params }: { params: Promise<{ courseid: strin
                                                     </div>
                                                 ))}
                                             </div>
+                                        </div>
+                                        <div>
+                                            <label htmlFor="noOfQuestions">Number of Questions</label>
+                                            <Input
+                                                type="number"
+                                                id="noOfQuestions"
+                                                value={formData.settings?.noOfQuestions || 0}
+                                                onChange={(e) => setFormData({ 
+                                                    ...formData, 
+                                                    settings: { 
+                                                        fullscreen: formData.settings?.fullscreen ?? true,
+                                                        calculator: formData.settings?.calculator ?? false,
+                                                        shuffle: formData.settings?.shuffle ?? true,
+                                                        autoSubmit: formData.settings?.autoSubmit ?? false,
+                                                        noOfQuestions: parseInt(e.target.value) || 0 
+                                                    } 
+                                                })}
+                                            />
                                         </div>
                                         {/* <div className="space-y-2">
                                             <Label className="text-indigo-900 dark:text-indigo-100">Select Courses</Label>

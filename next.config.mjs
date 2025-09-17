@@ -9,6 +9,12 @@ const nextConfig = {
         port: "9002",
         pathname: "/**",
       },
+      {
+        protocol: "http",
+        hostname: "172.17.16.11",
+        port: "9002",
+        pathname: "/**",
+      },
     ],
   },
   eslint: {

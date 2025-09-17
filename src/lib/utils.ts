@@ -12,6 +12,7 @@ export const languages = [
   { id: 'java', name: 'Java', language_id: 62 },
   { id: 'cpp', name: 'C++', language_id: 54 },
   { id: 'javascript', name: 'JavaScript', language_id: 63 },
+  { id: 'scala', name: 'Scala', language_id: 81}
 ]
 
 export function getTime(){

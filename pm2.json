@@ -1,0 +1,11 @@
+{
+  "apps": [
+    {
+      "name": "API",
+      "script": "./node_modules/.bin/next",
+      "args": "start -p 8080",
+      "instances": 1,
+      "exec_mode": "cluster"
+    }
+  ]
+}

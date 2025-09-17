@@ -6,7 +6,7 @@
     "test": "next dev -H 172.17.9.74 -p 3030",
     "dev": "next dev --turbopack",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p 8080",
     "lint": "next lint"
   },
   "type": "module",
@@ -98,8 +98,6 @@
     "uploadthing": "^7.4.4",
     "uuid": "^11.0.5",
     "vaul": "^1.1.1",
-    "winston": "^3.17.0",
-    "winston-loki": "^6.1.3",
     "xlsx": "^0.18.5",
     "zod": "^3.23.8"
   },

@@ -167,7 +167,7 @@ const QuizPage = () => {
 
     // Extract question parameter from URL
     const questionParam = searchParams.get('question');
-    
+
     // Group all state hooks together
     const [quiz, setQuiz] = useState<Quiz | null>(null);
 
@@ -175,7 +175,7 @@ const QuizPage = () => {
     const isFullscreenRequired = quiz?.settings?.fullscreen ?? false;
     const isAutoSubmitEnabled = quiz?.settings?.autoSubmit ?? false;
     const isCalculatorEnabled = quiz?.settings.calculator ?? false;
-    const isLinearQuizEnabled = quiz?.settings?.linear_quiz?? false;
+    const isLinearQuizEnabled = quiz?.settings?.linear_quiz ?? false;
 
     const [questions, setQuestions] = useState<Question[]>([]);
     // Initialize with questionParam if available
@@ -234,7 +234,7 @@ const QuizPage = () => {
     // Handle URL updates separately from state
     const changeQuestion = useCallback((index: number) => {
         setCurrentQuestionIndex(index);
-        
+
         // Update URL without triggering a re-render
         const url = new URL(window.location.href);
         url.searchParams.set('question', index.toString());
@@ -256,19 +256,19 @@ const QuizPage = () => {
     const handleSubmitQuiz = useCallback(async (): Promise<boolean> => {
         setIsSubmitting(true);
         setSubmissionError(null);
-        
+
         try {
-            await fetch ('/api/log', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    message: "Quiz submit request",
-                    quizId,
-                    studentId: sessionData?.user.rollNo,
-                })
-            })
+            //await fetch('/api/log', {
+            //    method: 'POST',
+            //    headers: {
+            //        'Content-Type': 'application/json'
+            //    },
+            //    body: JSON.stringify({
+            //        message: "Quiz submit request",
+            //        quizId,
+            //        studentId: sessionData?.user.rollNo,
+            //    })
+            //})
 
             const res = await fetch('/api/quiz/save', {
                 method: 'POST',
@@ -294,7 +294,7 @@ const QuizPage = () => {
             localStorage.removeItem(`calculator_files_${quizId}`);
             localStorage.removeItem(`calculator_active_file_${quizId}`);
             localStorage.clear();
-            
+
             router.push('/student/quiz');
             return true;
         } catch (error) {
@@ -321,12 +321,12 @@ const QuizPage = () => {
     const handleAutoSubmit = useCallback(async (): Promise<boolean> => {
         setIsAutoSubmitting(true);
         setRetryAttempts(0);
-        
+
         const attemptSubmission = async (): Promise<boolean> => {
             try {
                 // Show the warning that time is up and quiz is being submitted
                 setWarningMessage("Time's up! Submitting your quiz...");
-                
+
                 const success = await handleSubmitQuiz();
                 if (success) {
                     setIsAutoSubmitting(false);
@@ -348,7 +348,7 @@ const QuizPage = () => {
                 }
             }
         };
-        
+
         return attemptSubmission();
     }, [handleSubmitQuiz, maxRetryAttempts, retryAttempts, setWarningMessage]);
 
@@ -388,9 +388,24 @@ const QuizPage = () => {
 
                 setQuiz(data.quiz);
                 setQuestions(data.questions);
-                if (data.responses) {
-                    setUserAnswers(data.responses);
+
+                // Create a set of valid question IDs for efficient lookup
+                const validQuestionIds = new Set(data.questions.map((q: Question) => q.id));
+
+                if (data.responses && data.questions) {
+                    // Filter responses to only include valid question IDs
+                    const filteredResponses: Record<string, string[]> = {};
+                    //console.log({validQuestionIds})
+                    Object.entries(data.responses).forEach(([questionId, answers]) => {
+                        if (validQuestionIds.has(questionId)) {
+                            //console.log({filteredResponses,questionId,answers})
+                            filteredResponses[questionId] = answers as string[];
+                        }
+                    });
+                    //console.log(filteredResponses)
+                    setUserAnswers(filteredResponses);
                 } else {
+                    // Initialize with empty arrays for all question IDs when starting fresh
                     const initialAnswers: Record<string, string[]> = {};
                     data.questions.forEach((question: Question) => {
                         initialAnswers[question.id] = [];
@@ -407,15 +422,69 @@ const QuizPage = () => {
             }
         };
 
-        const storedAnswers = localStorage.getItem(getStorageKey(quizId, 'answers'));
-        if (storedAnswers) {
-            setUserAnswers(JSON.parse(storedAnswers));
-        }
-
         fetchQuiz();
         const fetchInterval = setInterval(fetchQuiz, 5 * 60 * 1000);
         return () => clearInterval(fetchInterval);
     }, [quizId, router]);
+
+    // Load and validate localStorage data after questions are loaded
+    useEffect(() => {
+        if (questions.length === 0) return;
+
+        const storedAnswers = localStorage.getItem(getStorageKey(quizId, 'answers'));
+        if (storedAnswers) {
+            try {
+                const parsedAnswers = JSON.parse(storedAnswers);
+                const validQuestionIds = new Set(questions.map(q => q.id));
+
+                // Start with current userAnswers and merge valid localStorage data
+                setUserAnswers(prevAnswers => {
+                    const mergedAnswers = { ...prevAnswers };
+
+                    // Merge valid localStorage answers
+                    Object.entries(parsedAnswers).forEach(([questionId, answers]) => {
+                        if (validQuestionIds.has(questionId)) {
+                            mergedAnswers[questionId] = answers as string[];
+                        }
+                    });
+
+                    // Ensure all question IDs are present with empty arrays if not already set
+                    questions.forEach(question => {
+                        if (!mergedAnswers[question.id]) {
+                            mergedAnswers[question.id] = [];
+                        }
+                    });
+
+                    return mergedAnswers;
+                });
+            } catch (error) {
+                console.error('Error parsing stored answers:', error);
+                localStorage.removeItem(getStorageKey(quizId, 'answers'));
+
+                // Ensure all question IDs are initialized even if localStorage fails
+                setUserAnswers(prevAnswers => {
+                    const allQuestionAnswers = { ...prevAnswers };
+                    questions.forEach(question => {
+                        if (!allQuestionAnswers[question.id]) {
+                            allQuestionAnswers[question.id] = [];
+                        }
+                    });
+                    return allQuestionAnswers;
+                });
+            }
+        } else {
+            // No localStorage data, ensure all question IDs are initialized
+            setUserAnswers(prevAnswers => {
+                const allQuestionAnswers = { ...prevAnswers };
+                questions.forEach(question => {
+                    if (!allQuestionAnswers[question.id]) {
+                        allQuestionAnswers[question.id] = [];
+                    }
+                });
+                return allQuestionAnswers;
+            });
+        }
+    }, [questions, quizId]);
 
     // Answer update effect
     useEffect(() => {
@@ -944,8 +1013,8 @@ const QuizPage = () => {
 
                 toast.success("File uploaded successfully");
 
-                onUpload(data.url);   
-                    
+                onUpload(data.url);
+
             } catch (error) {
                 console.error('Upload error:', error);
                 toast.error("Failed to upload file");
@@ -1378,7 +1447,7 @@ const QuizPage = () => {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-            
+
             {/* Add a retry dialog */}
             <AlertDialog open={showRetryDialog} onOpenChange={setShowRetryDialog}>
                 <AlertDialogContent>
@@ -1410,7 +1479,7 @@ const QuizPage = () => {
                     <div className="flex flex-col items-center gap-2">
                         <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
                         <p className="text-sm text-muted-foreground">
-                            {isAutoSubmitting 
+                            {isAutoSubmitting
                                 ? `Automatically submitting your quiz... ${retryAttempts > 0 ? `(Attempt ${retryAttempts + 1}/${maxRetryAttempts + 1})` : ''}`
                                 : "Submitting your quiz..."}
                         </p>
@@ -1431,4 +1500,5 @@ const QuizPage = () => {
 }
 
 export default QuizPage
+
 

@@ -669,13 +669,7 @@ function QuestionList({
                                                         handleEditQuestion(
                                                             null,
                                                         )}
-                                                    disabled={!responses[
-                                                        question._id
-                                                    ] ||
-                                                        !responses[
-                                                            question._id
-                                                        ].student_answer
-                                                            ?.length}
+                                 
                                                 />
                                             )
                                             : (
